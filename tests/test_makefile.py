@@ -79,9 +79,9 @@ def test_only_a_quoted_make_survives_a_space_in_its_path(
 ) -> None:
     makefile = tmp_path / "Makefile"
     makefile.write_text(SPACED_MAKEFILE.format(call=call))
+    spaced_make = str(_make_in_a_spaced_folder(tmp_path))
     proc = run_tool(
-        [str(_make_in_a_spaced_folder(tmp_path)), "--no-print-directory", "-f", str(makefile), "outer"],
-        check=False,
+        [spaced_make, "--no-print-directory", "-f", str(makefile), "outer"], check=False
     )
     output = proc.stdout + proc.stderr
     assert ("inner ran" in output) is works, output
