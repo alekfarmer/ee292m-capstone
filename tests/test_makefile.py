@@ -52,3 +52,44 @@ def test_a_stopped_docker_is_named_and_nothing_is_built(
     assert "manifest and its lock" not in output, output
     made = calls.read_text().splitlines() if calls.exists() else []
     assert made == ["info"], f"docker was asked for more than whether it runs: {made}"
+
+
+# A make program whose path holds a space, as on Windows when make lives under
+# "C:/Program Files/..." (lrusso3, 2026-11-20, had to pass MAKE=make).
+SPACED_MAKEFILE = """inner:
+\t@echo inner ran
+outer:
+\t@{call} --no-print-directory -f "$(firstword $(MAKEFILE_LIST))" inner
+"""
+
+
+def _make_in_a_spaced_folder(tmp_path: Path) -> Path:
+    """A copy of make reached through a folder named with a space."""
+    folder = tmp_path / "Program Files"
+    folder.mkdir()
+    spaced = folder / "make"
+    real = run_tool(["sh", "-c", "command -v make"]).stdout.strip()
+    spaced.symlink_to(real)
+    return spaced
+
+
+@pytest.mark.parametrize(("call", "works"), [("$(MAKE)", False), ('"$(MAKE)"', True)])
+def test_only_a_quoted_make_survives_a_space_in_its_path(
+    tmp_path: Path, call: str, works: bool
+) -> None:
+    makefile = tmp_path / "Makefile"
+    makefile.write_text(SPACED_MAKEFILE.format(call=call))
+    spaced_make = str(_make_in_a_spaced_folder(tmp_path))
+    proc = run_tool(
+        [spaced_make, "--no-print-directory", "-f", str(makefile), "outer"], check=False
+    )
+    output = proc.stdout + proc.stderr
+    assert ("inner ran" in output) is works, output
+
+
+def test_every_recursive_make_in_the_makefile_is_quoted() -> None:
+    text = (Path(REPO_ROOT) / "Makefile").read_text()
+    calls = text.count("$(MAKE)")
+    quoted = text.count('"$(MAKE)"')
+    assert calls > 0, "the Makefile no longer calls make from make; drop this test"
+    assert quoted == calls, f"{calls - quoted} of {calls} $(MAKE) calls are not quoted"

@@ -112,3 +112,11 @@ branch, each with its check seen failing first:
 says. The key needs one blind spot, so it now names a new one: an unknown
 opcode executed as a memory write. No compiled program runs one, and the
 decoders still have no model, so the section 3 limit stands for them.
+
+## Where the copies are (added 2026-11-29, after round-7 reviews)
+
+1. Online: the GitHub repository, every branch.
+2. The working copy on my laptop.
+3. Offline: a USB drive holding the file `make bundle` writes (every
+   branch and its history, checked as it is written); `git clone` on the
+   file restores it. Refreshed after each merge into `main`.

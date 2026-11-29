@@ -35,3 +35,6 @@ docker/compose.override.yaml
 
 # Scratch output of the pipelines (artifacts/ is committed)
 backend/build/
+
+# Offline copies written by `make bundle` (copied to a USB drive, not committed)
+backup/

@@ -110,6 +110,12 @@ The page follows a C program cycle by cycle (`sum.c` unless you pick another):
 branch into `main` (it uses the host's `gh`; it refuses to run on `main`), and
 `make pr-body BODY=file.md` replaces that pull request's description.
 
+`make bundle` writes every branch and its full history to one file,
+`backup/<project>-YYYYMMDD.bundle` (gitignored), and checks it can be read
+back. Copy it to a USB drive for an offline copy; `git clone <file>.bundle`
+restores the repository. It leaves out `.env` (keep secrets off loose drives)
+and the Docker image (`make pull` or `make build` gets it again).
+
 `make artifacts` regenerates everything in `backend/artifacts/` from the
 sources; the generated files are committed, and the tests fail if they are
 stale.
@@ -127,6 +133,8 @@ No WSL setup or Linux shell of your own is needed. You need three things:
    window so it is on the path.
 
 Run every `make` command from **Git Bash**, not from PowerShell or cmd.
+The Makefile quotes its calls to make, so make may live at a path with a
+space (such as under `C:/Program Files`); `tests/test_makefile.py` checks it.
 
 The repository's `.gitattributes` keeps Mac/Linux (LF) line endings on every
 machine, which the tests need. A clone made before that file was added keeps
@@ -359,6 +367,15 @@ Round 6 (the author, trying the app, 2026-11-08; all built in):
 - *Highlight changes* looked like bold on and off, though the key shows a gold bar: a changed wire had only a faint 1.2 px gold glow. It now has a 7 px gold band behind it; its value stays plain bold text, since a gold outline made the numbers hard to read.
 - `tests/test_page_layout.py` gains one check for each (seen failing first). They read the page's files, so how it looks was checked by eye in `make screenshot`.
 - 2026-11-10: those file-reading checks (and round 5's) are gone. The smoke check now measures each of them in a driven browser (see M3 above); each was seen failing on a broken page.
+
+Round 7 (safety nets, after the check-in: sayragr, PR #17; abgup05, PR #18;
+lrusso3, PR #19):
+
+- Windows needed `MAKE=make` (lrusso3): the two calls to make from make were unquoted, which breaks when make's path has a space. They are quoted, and `tests/test_makefile.py` shows the unquoted form failing and checks every call is quoted (seen failing first). The cause is inferred, not reproduced on Windows.
+- No offline copy named (sayragr): `make bundle` (above) writes one file to copy to a USB drive; `docs/check-in.md` lists the copies.
+- The plant-then-fix routine was not written down for the agent (sayragr, lrusso3, abgup05): `CLAUDE.md` now says it. A skill for it is deferred until after the draft.
+- Pushed back: open the page on cycle 1, not cycle 11 (sayragr). Cycle 11 is round 4's answer to suzhao (start-up code lines up with nothing); the sentence beside the hardware view says why it opens there.
+- Deferred: spot-check and smoke typed programs (abgup05). A known limit, stated in the check-in, after the draft.
 
 ## Architecture and the backend/frontend boundary
 

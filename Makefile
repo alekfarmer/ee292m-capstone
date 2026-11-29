@@ -57,7 +57,7 @@ BODY ?=
 LOCK_HINT := A manifest and its lock may disagree. After changing docker/pyproject.toml \
 or docker/package.json, run 'make lock' and commit each manifest with its lock.
 
-.PHONY: help image build up down verify clean test lint fmt smoke spot-check logs shell lock artifacts synth-log preview screenshot regression pr pr-body \
+.PHONY: help image build up down verify clean test lint fmt smoke spot-check logs shell lock artifacts synth-log preview screenshot regression pr pr-body bundle \
 	pull publish publish-manifest base-digests
 
 help: ## List the targets
@@ -71,6 +71,7 @@ help: ## List the targets
 	@echo "  pr         Open a pull request from this branch into main (TITLE=..., BODY=file)"
 	@echo "  pr-body    Replace the description of this branch's pull request (BODY=file)"
 	@echo "  clean      Remove this project's containers, images and generated files"
+	@echo "  bundle     Write the whole repository to one file in backup/, for an offline copy"
 	@echo "While developing:"
 	@echo "  artifacts  Regenerate everything in backend/artifacts/ (M0-M2, every program)"
 	@echo "  preview    Write the adder drawings to backend/build/preview/*.svg"
@@ -104,9 +105,9 @@ image: ## Make sure this checkout has its image: keep it, else download it, else
 	$(CHECK_DOCKER)
 	@if [ "$$(docker image inspect --format '{{index .Config.Labels "ee292m.image-tag"}}' $(IMAGE) 2>/dev/null)" != "$(IMAGE_TAG)" ]; then \
 	  echo "image: no image here for this checkout's docker/ ($(IMAGE_TAG)); downloading it (make pull, a few minutes)"; \
-	  $(MAKE) --no-print-directory pull || { \
+	  "$(MAKE)" --no-print-directory pull || { \
 	    echo "image: none published for this docker/; building it instead (make build, about 15-25 minutes)"; \
-	    $(MAKE) --no-print-directory build; }; \
+	    "$(MAKE)" --no-print-directory build; }; \
 	fi
 
 build: ## Build the image, unless the one there already matches docker/
@@ -196,6 +197,12 @@ pr-body: ## Replace the description of this branch's open pull request (BODY=fil
 	 if [ "$$branch" = main ]; then echo "pr-body: on main; run it on a feature branch" >&2; exit 1; fi; \
 	 if [ ! -f "$(BODY)" ]; then echo "pr-body: needs BODY=<file>" >&2; exit 1; fi; \
 	 gh pr edit "$$branch" --body-file "$(BODY)"
+
+bundle: ## Every branch and its history in one file in backup/, checked; copy it to a USB drive
+	@mkdir -p backup; \
+	 file="backup/$(COMPOSE_PROJECT_NAME)-$$(date +%Y%m%d).bundle"; \
+	 git bundle create "$$file" --all && git bundle verify "$$file" >/dev/null && \
+	 echo "bundle: wrote $$file. Copy it to the offline drive; restore with: git clone $$file"
 
 publish: ## CI only: push this machine's verified image as IMAGE_TAG-<arch>
 	$(CHECK_TAG)
